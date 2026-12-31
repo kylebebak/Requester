@@ -253,11 +253,19 @@ get('http://www.nationalgeographic.com/content/dam/animals/thumbs/rights-exempt/
 
 As with streamed and chunked uploads, `filename` can be an absolute path, or a path relative to your requester file. Also, as with uploads, **multiple downloads can be executed in parallel**. Downloads can be cancelled. They come with a nice progress bar.
 
+By default Requester never overwrites an existing file. If `filename` is the path of an existing file, the download fails with an error. Pass `overwrite=True` to replace that file instead:
+
+```py
+get('http://www.nationalgeographic.com/content/dam/animals/thumbs/rights-exempt/mammals/d/domestic-dog_thumb.jpg', filename='image.jpg', overwrite=True)
+```
+
+With `overwrite=True`, the download is written to a temporary file in the same directory and moved into place only after it finishes, so a cancelled or failed download leaves the existing file untouched. `overwrite` only applies together with `filename`. It is only honoured for 200 responses: the `only_download_for_200` setting still controls whether non-200 responses are downloaded, and when they are, the normal no-overwrite naming rules apply.
+
 #### Downloaded File Name
 
 If you pass the path of an existing directory for `filename`, Requester will download the file to this directory and infer the name of the file from the URL.
 
-In this mode, if the file name already exists, Requester adds a suffix to make the file name unique. Try downloading this file several times in succession.
+In this mode, if the file name already exists, Requester adds a suffix to make the file name unique. Try downloading this file several times in succession. With `overwrite=True`, Requester instead replaces the existing file whose name is inferred from the URL; if that inferred name belongs to an existing directory, it falls back to adding a suffix.
 
 ```py
 get('http://www.nationalgeographic.com/content/dam/animals/thumbs/rights-exempt/mammals/d/domestic-dog_thumb.jpg', filename='~/Desktop')
@@ -660,6 +668,7 @@ Requester's syntax is basically identical to Requests' syntax, but it adds suppo
 - **name**: binds name to response object so that it can be referenced by subsequent serially executed requests
 - **tabname**: specifies name of response tab, and ensures tab can only be overwritten by requests with the same **tabname**; is included in fuzzy searchable request history
 - **filename**: downloads the response to the specified path
+- **overwrite**: when used with **filename**, replaces an existing file instead of failing (file path) or adding a suffix (directory); defaults to false
 - **streamed**: performs a streaming upload of the specified file
 - **chunked**: performs a chunked upload, with a progress indicator, of the specified file
 - **gql**, **gqlv**, **gqlo**: adds the specified string to `query`, `variables` and `operationName` params, for GET and POST requests to GraphQL endpoints
