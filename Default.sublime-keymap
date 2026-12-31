@@ -1,7 +1,5 @@
 // Linux and Windows
 [
-  { "keys": ["ctrl+alt+r"], "command": "requester" },
-
   ///////////////////
   // RESPONSE VIEW //
   ///////////////////
