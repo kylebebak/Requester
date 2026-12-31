@@ -305,7 +305,9 @@ class RequestCommandMixin:
             print("\nEnvString:\n```\n{}\n```".format(s))
             return {}
         else:
-            return dict(env.__dict__)
+            # Return the module's own dict: functions and classes created by `exec` bind their
+            # `__globals__` to it, and request evaluation/response names are written into it.
+            return env.__dict__
 
     @staticmethod
     def get_activity_indicator(count, spaces):
