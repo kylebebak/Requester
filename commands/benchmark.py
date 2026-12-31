@@ -1,6 +1,7 @@
 from collections import defaultdict, namedtuple
 from math import ceil, floor
 from time import time
+from typing import cast
 
 import sublime
 import sublime_plugin
@@ -12,7 +13,7 @@ from ..core.responses import prepare_request
 ResponseMetrics = namedtuple("ResponseMetrics", "elapsed, sent, received, code, success")
 AggregateMetrics = namedtuple(
     "ResponseMetrics",
-    "success, failure," "ok, redirect, client_error, server_error," "sent, received," "min_time, max_time, avg_time",
+    "success, failure,ok, redirect, client_error, server_error,sent, received,min_time, max_time, avg_time",
 )
 
 
@@ -55,7 +56,7 @@ class RequesterPromptBenchmarksCommand(sublime_plugin.WindowCommand):
             sublime.error_message("Value Error: pass a valid integer for C")
             return
         if self.window.active_view():
-            self.window.active_view().run_command(
+            cast("sublime.View", self.window.active_view()).run_command(
                 "requester_benchmarks", {"num": self.num, "concurrency": self.concurrency}
             )
 
@@ -67,7 +68,7 @@ class RequesterBenchmarksCommand(RequestCommandMixin, sublime_plugin.TextCommand
 
     MAX_REQUESTS = 100000
 
-    def run(self, edit, num, concurrency):
+    def run(self, edit, num, concurrency):  # ty: ignore[incompatible-method-override]
         """Allow user to specify concurrency."""
         self.REPETITIONS = max(1, num)
         self.MAX_WORKERS = min(max(1, concurrency), 1000)
@@ -159,7 +160,7 @@ class RequesterBenchmarksCommand(RequestCommandMixin, sublime_plugin.TextCommand
         if len(method_url_metrics) > 1:
             profiles.insert(0, self.get_profile_string(all_metrics))
 
-        view = self.view.window().new_file()
+        view = cast("sublime.Window", self.view.window()).new_file()
         view.set_scratch(True)
         view.run_command(
             "requester_replace_view_text", {"text": rates + "\n\n\n" + "\n\n\n".join(profiles) + "\n", "point": 0}

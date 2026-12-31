@@ -7,6 +7,7 @@ from collections import OrderedDict
 from queue import Queue
 from threading import Lock, Thread
 from time import time
+from typing import cast
 
 import sublime
 
@@ -31,6 +32,8 @@ class RequestCommandMixin:
     RESPONSE_POOLS = Queue()
     MAX_NUM_RESPONSE_POOLS = 10  # up to N response pools can be stored
     LOCK = Lock()  # this lock is shared among all instances
+
+    view: sublime.View  # provided by `sublime_plugin.TextCommand`, or set by class that uses mixin
 
     def get_requests(self):
         """This must be overridden to return a list of request strings.
@@ -85,12 +88,12 @@ class RequestCommandMixin:
             self.view.set_status("requester.activity", "{} {}".format("RequesterEnv", activity))
 
         if thread.is_alive():
-            timeout = self.config.get("timeout_env", None)
+            timeout = cast("float | None", self.config.get("timeout_env", None))
             if timeout is not None and count * self.REFRESH_MS / REFRESH_MULTIPLIER > timeout * 1000:
                 sublime.error_message("Timeout Error: environment took too long to parse")
                 self.view.set_status("requester.activity", "")
                 return
-            sublime.set_timeout(lambda: self._run(thread, count + 1), self.REFRESH_MS / REFRESH_MULTIPLIER)
+            sublime.set_timeout(lambda: self._run(thread, count + 1), cast("int", self.REFRESH_MS / REFRESH_MULTIPLIER))
 
         else:
             requests = self.get_requests()
@@ -105,7 +108,7 @@ class RequestCommandMixin:
         http://stackoverflow.com/questions/67631/how-to-import-a-module-given-the-full-path
         """
         env_strings = []
-        packages_path = self.config.get("packages_path", "")
+        packages_path = cast("str", self.config.get("packages_path", ""))
         if packages_path and packages_path not in sys.path:  # makes it possible to import any Python package in env
             sys.path.append(packages_path)
 
@@ -118,7 +121,7 @@ class RequestCommandMixin:
             env_block, env_block_line_number, env_file, env_file_line_number = self.parse_env(text)
             parsed = True
         else:
-            file = self.view.settings().get("requester.file", None)
+            file = cast("str | None", self.view.settings().get("requester.file", None))
             if file:  # (2) try to get env from saved requester file if (1) not possible
                 try:
                     with open(file, "r", encoding="utf-8") as f:
@@ -135,7 +138,7 @@ class RequestCommandMixin:
 
         if env_file:
             if not os.path.isabs(env_file):
-                file_path = self.view.settings().get("requester.file")
+                file_path = cast("str | None", self.view.settings().get("requester.file"))
                 if file_path:
                     env_file = os.path.join(os.path.dirname(file_path), env_file)
             try:

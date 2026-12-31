@@ -7,6 +7,7 @@ import sys
 import traceback
 from collections import namedtuple
 from time import time
+from typing import cast
 from urllib.parse import parse_qsl, urlencode
 
 import sublime
@@ -100,7 +101,7 @@ def get_exports(requests, env, exporter):
 class RequesterExportToCurlCommand(RequesterCommand):
     """Export selected requester requests to equivalent cURL requests."""
 
-    def make_requests(self, requests, env):
+    def make_requests(self, requests, env):  # ty: ignore[incompatible-method-override]
         exports = get_exports(requests, env, request_to_curl)
         if not exports:
             return
@@ -108,7 +109,7 @@ class RequesterExportToCurlCommand(RequesterCommand):
         date = datetime.datetime.fromtimestamp(time()).strftime("%Y-%m-%d %H:%M:%S")
         header = "# export to cURL\n# {}".format(date)
 
-        view = self.view.window().new_file()
+        view = cast("sublime.Window", self.view.window()).new_file()
         view.run_command(
             "requester_replace_view_text", {"text": header + "\n\n\n" + "\n\n\n".join(exports) + "\n", "point": 0}
         )
@@ -123,7 +124,7 @@ class RequesterExportToCurlCommand(RequesterCommand):
 class RequesterExportToHttpieCommand(RequesterCommand):
     """Export selected requester requests to equivalent HTTPie requests."""
 
-    def make_requests(self, requests, env):
+    def make_requests(self, requests, env):  # ty: ignore[incompatible-method-override]
         exports = get_exports(requests, env, request_to_httpie)
         if not exports:
             return
@@ -131,7 +132,7 @@ class RequesterExportToHttpieCommand(RequesterCommand):
         date = datetime.datetime.fromtimestamp(time()).strftime("%Y-%m-%d %H:%M:%S")
         header = "# export to HTTPie\n# {}".format(date)
 
-        view = self.view.window().new_file()
+        view = cast("sublime.Window", self.view.window()).new_file()
         view.run_command(
             "requester_replace_view_text", {"text": header + "\n\n\n" + "\n\n\n".join(exports) + "\n", "point": 0}
         )
@@ -162,7 +163,7 @@ class RequesterImportFromCurlCommand(sublime_plugin.TextCommand):
             return
 
         header = "# import from cURL"
-        view = self.view.window().new_file()
+        view = cast("sublime.Window", self.view.window()).new_file()
         view.run_command(
             "requester_replace_view_text", {"text": header + "\n\n\n" + "\n\n\n".join(requests) + "\n", "point": 0}
         )

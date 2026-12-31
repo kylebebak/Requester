@@ -2,6 +2,7 @@ import datetime
 import re
 from collections import namedtuple
 from time import time
+from typing import Any, cast
 from urllib import parse
 
 import sublime
@@ -18,6 +19,10 @@ RequestAssertion = namedtuple("RequestAssertion", "request, assertion")
 
 
 class TestParserMixin:
+    # provided by `RequestCommandMixin`, which must be mixed in along with this class
+    view: sublime.View
+    _env: dict[str, Any]
+
     def get_requests(self):
         """Parses only first highlighted selection."""
         view = self.view
@@ -91,7 +96,7 @@ class RequesterRunTestsCommand(TestParserMixin, RequestCommandMixin, sublime_plu
         if not results:  # don't open test view if no tests were run
             return
 
-        view = self.view.window().new_file()
+        view = cast("sublime.Window", self.view.window()).new_file()
         view.set_scratch(True)
         view.settings().set("requester.test_view", True)
         self.set_env_on_view(view)
@@ -227,7 +232,7 @@ class RequesterExportTestsCommand(TestParserMixin, RequestCommandMixin, sublime_
     file and the env block.
     """
 
-    def make_requests(self, requests, env):
+    def make_requests(self, requests, env):  # ty: ignore[incompatible-method-override]
         self.jsi = False  # jsonschema imports necessary?
         tests = []
         for i, test in enumerate(self._tests):
@@ -255,7 +260,7 @@ class RequesterExportTestsCommand(TestParserMixin, RequestCommandMixin, sublime_
         date = datetime.datetime.fromtimestamp(time()).strftime("%Y-%m-%d %H:%M:%S")
         jsonschema_import = "from jsonschema import validate, ValidationError\n"
 
-        view = self.view.window().new_file()
+        view = cast("sublime.Window", self.view.window()).new_file()
         view.run_command(
             "requester_replace_view_text",
             {
@@ -290,9 +295,7 @@ class RequesterExportTestsCommand(TestParserMixin, RequestCommandMixin, sublime_
                 if prop == "headers_schema":
                     got = "res.headers"
                 s = """try:\n{indent}validate({}, {!r})
-except ValidationError as e:\n{indent}self.fail(str(e))""".format(
-                    got, expected, indent=INDENT
-                )
+except ValidationError as e:\n{indent}self.fail(str(e))""".format(got, expected, indent=INDENT)
 
             elif prop in ("cookies", "json"):  # method equality validation
                 if prop == "cookies":

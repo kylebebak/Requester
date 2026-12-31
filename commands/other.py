@@ -1,4 +1,5 @@
 import webbrowser
+from typing import cast
 
 import sublime
 import sublime_plugin
@@ -123,7 +124,7 @@ class RequesterNewRequesterFileCommand(sublime_plugin.TextCommand):
     """Create a new view with a skeleton for a requester file."""
 
     def run(self, edit, demo=False):
-        view = self.view.window().new_file()
+        view = cast("sublime.Window", self.view.window()).new_file()
         if demo:
             view.insert(edit, 0, NEW_REQUESTER_FILE_NAVIGATION)
         else:

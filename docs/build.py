@@ -2,7 +2,6 @@
 and prints this string to stdout.
 """
 
-
 if __name__ == "__main__":
     import sys
 

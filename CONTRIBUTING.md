@@ -36,9 +36,9 @@ Run `cd .git/hooks && ln -s -f ../../pre-push ./` from the root of the repo to a
 
 ### Python Linting and Code Style
 
-Uses `ruff` (linting and formatting), installed as a `uv` tool with `uv tool install ruff`, and `pyright` (type checking) — install however you like (npm, `uv tool install pyright`, etc.), just make sure it's on your `PATH`.
+Uses `ruff` (linting and formatting), installed as a `uv` tool with `uv tool install ruff`, and `ty` (type checking), installed with `uv tool install ty`. Run the type checker with `ty check --exit-zero-on-warning commands core`.
 
-`pyright` type-checks against the real Sublime Text API via [`sublime-text-stubs`](https://github.com/SublimeText/sublime-text-stubs), a PEP 561 stub-only package — not vendored `.pyi` files. Run `uv sync` once after cloning to create a local `.venv` with the stubs installed; `pyrightconfig.json` points `pyright` at that venv. The venv is gitignored and never committed.
+`ty` type-checks against the real Sublime Text API via [`sublime-text-stubs`](https://github.com/SublimeText/sublime-text-stubs), a PEP 561 stub-only package — not vendored `.pyi` files. Run `uv sync` once after cloning to create a local `.venv` with the stubs installed; `ty` discovers that venv automatically, and the rest of its config is in `ty.toml`. The venv is gitignored and never committed.
 
 As long as you installed Requester's `pre-push` hook (see above), you will be unable to push anything that doesn't pass validation under these tools.
 

@@ -2,6 +2,7 @@ import json
 import os
 from collections import OrderedDict
 from time import time
+from typing import cast
 from urllib import parse
 
 import sublime
@@ -14,7 +15,7 @@ def load_history(rev=True, as_dict=False):
     """Returns list of past requests. Raises exception if history file doesn't
     exist.
     """
-    history_file = sublime.load_settings("Requester.sublime-settings").get("history_file", None)
+    history_file = cast("str | None", sublime.load_settings("Requester.sublime-settings").get("history_file", None))
     if not history_file:
         raise KeyError
 
@@ -55,7 +56,7 @@ def populate_staging_view(
     set_save_info_on_view(view, original_request or request)
 
     config = sublime.load_settings("Requester.sublime-settings")
-    max_len = int(config.get("response_tab_name_length", 32))
+    max_len = int(cast("int", config.get("response_tab_name_length", 32)))
 
     meta_parts = [
         "{} {}{}".format(code, method, " ({})".format(meta) if meta else ""),
@@ -135,7 +136,8 @@ class RequesterHistoryCommand(sublime_plugin.WindowCommand):
 
         entries = [self.get_entry_parts(req) for req in self.requests]
         self.window.show_quick_panel(
-            [e for e in entries if e is not None], self.on_done  # in case, e.g., schema has changed
+            [e for e in entries if e is not None],
+            self.on_done,  # in case, e.g., schema has changed
         )
 
     def get_entry_parts(self, req):
@@ -176,7 +178,7 @@ class RequesterOpenRequestHistoryFileCommand(sublime_plugin.WindowCommand):
     """Open request history file in read only view."""
 
     def run(self):
-        history_file = sublime.load_settings("Requester.sublime-settings").get("history_file", None)
+        history_file = cast("str | None", sublime.load_settings("Requester.sublime-settings").get("history_file", None))
         if not history_file:
             raise KeyError
         view = self.window.open_file(os.path.join(sublime.packages_path(), "User", history_file))
@@ -194,7 +196,7 @@ class RequesterPageRequestHistoryCommand(sublime_plugin.TextCommand):
         if not view.settings().get("requester.response_view", False):
             return
         reqs = load_history(rev=False)
-        index = view.settings().get("requester.request_history_index", len(reqs) - 1)
+        index = cast("int", view.settings().get("requester.request_history_index", len(reqs) - 1))
         total = len(reqs)
 
         if total == 0:
@@ -260,7 +262,7 @@ def delete_request(view, history_path=None):
         pass
 
     config = sublime.load_settings("Requester.sublime-settings")
-    history_file = config.get("history_file", None)
+    history_file = cast("str", config.get("history_file", None))
     if not history_path:
         history_path = os.path.join(sublime.packages_path(), "User", history_file)
     write_json_file(rh, history_path)
@@ -283,7 +285,9 @@ class RequesterMoveRequesterFileCommand(sublime_plugin.TextCommand):
             with RequestCommandMixin.LOCK:
                 move_requester_file(self.view, old_path, new_path)
 
-        self.view.window().show_input_panel("New path for requester file:", old_path, on_done, None, None)
+        cast("sublime.Window", self.view.window()).show_input_panel(
+            "New path for requester file:", old_path, on_done, None, None
+        )
 
 
 def move_requester_file(view, old_path, new_path):
@@ -295,9 +299,7 @@ def move_requester_file(view, old_path, new_path):
     except Exception:
         sublime.error_message(
             "Move Requester File Error: you couldn't move file to `{}`\n\n\
-Remember to create the destination folder first".format(
-                new_path
-            )
+Remember to create the destination folder first".format(new_path)
         )
         return
     window = view.window()
@@ -310,7 +312,7 @@ Remember to create the destination folder first".format(
             v["file"] = new_path
 
     config = sublime.load_settings("Requester.sublime-settings")
-    history_file = config.get("history_file", None)
+    history_file = cast("str", config.get("history_file", None))
     write_json_file(rh, os.path.join(sublime.packages_path(), "User", history_file))
 
 

@@ -1,12 +1,13 @@
 """Takes filename as input, creates a Markdown table of contents from its Markdown
 headers, and prints TOC to stdout.
 """
+
 import re
 
 
 def get_headers(s):
     """Returns header tuples with text and indentation level."""
-    PATTERN = "###* (?=\w)"
+    PATTERN = r"###* (?=\w)"
     matches = []
     for line in s.splitlines():
         m = re.match(PATTERN, line)

@@ -3,6 +3,7 @@ import os
 import time
 from collections import namedtuple
 from sys import maxsize
+from typing import TYPE_CHECKING, cast
 from urllib import parse
 
 import sublime
@@ -47,7 +48,7 @@ def get_content(res, fmt):
     if response content is JSON.
     """
     config = sublime.load_settings("Requester.sublime-settings")
-    max_len = 1000 * int(config.get("max_content_length_kb", 5000))
+    max_len = 1000 * int(cast("int", config.get("max_content_length_kb", 5000)))
     if len(res.content) > max_len:
         return (
             "Response is too big. This might be a binary file, or you might need to increase "
@@ -61,8 +62,9 @@ def get_content(res, fmt):
             # content is almost certainly binary, and if it's not, requests won't know how to decode it anyway
             download = "get('{}', filename='~/Desktop')".format(res.url)
             return (
-                "Response content is binary, so it won't be displayed. "
-                "Try downloading this file instead:\n\n{}".format(download)
+                "Response content is binary, so it won't be displayed. Try downloading this file instead:\n\n{}".format(
+                    download
+                )
             )
         else:
             res.encoding = "utf-8"
@@ -139,7 +141,7 @@ def get_response_view_content(response):
 def set_response_view_name(view, response=None):
     """Set name for `view` with content from `response`."""
     config = sublime.load_settings("Requester.sublime-settings")
-    max_len = int(config.get("response_tab_name_length", 32))
+    max_len = int(cast("int", config.get("response_tab_name_length", 32)))
 
     def helper(name):
         view.settings().set("requester.name", name)
@@ -167,6 +169,21 @@ def set_response_view_name(view, response=None):
 
 
 class RequestsMixin:
+    # provided by `RequestCommandMixin`, which must be mixed in along with this class
+    view: sublime.View
+    config: sublime.Settings
+    ACTIVITY_SPACES: int
+    _response_view: sublime.View
+
+    if TYPE_CHECKING:
+
+        @staticmethod
+        def get_activity_indicator(count, spaces) -> str: ...
+
+        def set_env_on_view(self, view) -> None: ...
+
+        def add_error_status_bar(self, error) -> None: ...
+
     def get_requests(self):
         """Parses requests from multiple selections. If nothing is highlighted,
         checks for request containing cursor's current position, otherwise
@@ -235,7 +252,7 @@ class RequestsMixin:
             return [self.view]  # don't update other views when replaying a request
 
         views = []
-        for sheet in self.view.window().sheets():
+        for sheet in cast("sublime.Window", self.view.window()).sheets():
             view = sheet.view()
             if not view:
                 continue
@@ -262,13 +279,13 @@ class RequestsMixin:
 
         Don't create new response tab if a response tab matching request is open.
         """
-        window = self.view.window()
+        window = cast("sublime.Window", self.view.window())
         req, res, err = response
         if res is None or err:
             return
         method, url = res.request.method, res.url
 
-        requester_sheet = window.active_sheet()
+        requester_sheet = cast("sublime.Sheet", window.active_sheet())
 
         last_sheet = requester_sheet  # find last sheet (tab) with a response view
         for sheet in window.sheets():
@@ -320,7 +337,7 @@ class RequestsMixin:
             return
         if not responses[0].err and responses[0].res is not None:
             if hasattr(self, "_response_view"):
-                self.view.window().focus_view(self._response_view)
+                cast("sublime.Window", self.view.window()).focus_view(self._response_view)
 
 
 class RequesterCommand(RequestsMixin, RequestCommandMixin, sublime_plugin.TextCommand):
@@ -419,7 +436,7 @@ class RequesterExploreUrlCommand(RequesterReplayRequestCommand):
         if err:
             return
 
-        view = self.view.window().new_file()
+        view = cast("sublime.Window", self.view.window()).new_file()
         self.set_env_on_view(view)
         view.settings().set("requester.response_view", True)
         view.set_scratch(True)
@@ -439,7 +456,7 @@ class RequesterUrlOptionsCommand(sublime_plugin.WindowCommand):
     """Display pop-up with options for request in currently open response tab."""
 
     def run(self):
-        view = self.window.active_view()
+        view = cast("sublime.View", self.window.active_view())
         url = view.settings().get("requester.request_url", None)
         if url is None:
             return
@@ -513,10 +530,10 @@ class RequesterReorderResponseTabsCommand(RequestsMixin, RequestCommandMixin, su
             print(e)
             return []
 
-    def make_requests(self, requests, env):
+    def make_requests(self, requests, env):  # ty: ignore[incompatible-method-override]
         requests = [prepare_request(request, env, i) for i, request in enumerate(requests)]
 
-        window = self.view.window()
+        window = cast("sublime.Window", self.view.window())
         # cache all response views in current window
         response_views = []
         for sheet in window.sheets():
@@ -554,7 +571,7 @@ class RequesterReorderResponseTabsCommand(RequestsMixin, RequestCommandMixin, su
         group, index = 0, 0
         for sheet in window.sheets():
             view = sheet.view()
-            group, index = window.get_view_index(view)
+            group, index = window.get_view_index(view)  # ty: ignore[invalid-argument-type]
 
         # sort response views by ordering property, and reorder response tabs
         views.sort(key=lambda view: view.ordering)
@@ -571,8 +588,8 @@ class RequesterSaveRequestCommand(sublime_plugin.WindowCommand):
     """
 
     def run(self):
-        view = self.window.active_view()
-        binding_info = view.settings().get("requester.binding_info", None)
+        view = cast("sublime.View", self.window.active_view())
+        binding_info = cast("list[str] | None", view.settings().get("requester.binding_info", None))
         if binding_info is None:
             return
         file, original_request = binding_info

@@ -76,7 +76,8 @@ class ResponseThreadPool:
                 else:
                     err = "Session Error: there is no session `{}` defined in your environment".format(req.session)
             else:
-                res = methods.get(req.method)(*req.args, **req.kwargs)
+                # unknown method raises `TypeError`, which is handled below
+                res = methods.get(req.method)(*req.args, **req.kwargs)  # ty: ignore[not-callable]
         except requests.Timeout:
             err = "Timeout Error: the request timed out"
         except requests.ConnectionError as e:

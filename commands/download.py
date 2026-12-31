@@ -1,4 +1,5 @@
 import os
+from typing import cast
 
 import sublime
 import sublime_plugin
@@ -18,7 +19,7 @@ class Download(RequestsMixin, RequestCommandMixin):
     def __init__(self, req, filename):
         Download.CANCELLED = False
         self.config = sublime.load_settings("Requester.sublime-settings")
-        self.view = sublime.active_window().active_view()
+        self.view = cast("sublime.View", sublime.active_window().active_view())
         self.run_initial_request(req, filename)
 
     def run_initial_request(self, req, filename):
@@ -48,9 +49,10 @@ class Download(RequestsMixin, RequestCommandMixin):
             sublime.error_message("Download Error: requester file must be saved to use relative path")
             return
 
-        view = sublime.active_window().active_view()  # show download indicator in newly opened response tab
+        # show download indicator in newly opened response tab
+        view = cast("sublime.View", sublime.active_window().active_view())
         length = int(res.headers.get("content-length") or 0)
-        chunk_size = sublime.load_settings("Requester.sublime-settings").get("chunk_size", 1024)
+        chunk_size = cast("int", sublime.load_settings("Requester.sublime-settings").get("chunk_size", 1024))
         chunk_size = max(int(chunk_size), 128)
         basename = os.path.basename(filename)
 

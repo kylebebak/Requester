@@ -1,4 +1,5 @@
 import os
+from typing import cast
 
 import sublime
 import sublime_plugin
@@ -35,7 +36,7 @@ class Upload(RequestsMixin, RequestCommandMixin):
     def __init__(self, req, filename, upload):
         Upload.CANCELLED = False
         self.config = sublime.load_settings("Requester.sublime-settings")
-        self.view = sublime.active_window().active_view()
+        self.view = cast("sublime.View", sublime.active_window().active_view())
         self.upload_file(req, filename, upload)
 
     def upload_file(self, req, filename, upload):

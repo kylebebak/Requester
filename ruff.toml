@@ -3,4 +3,26 @@ target-version = "py314"
 extend-exclude = ["deps", "tests"]
 
 [lint]
-ignore = ["BLE001"]
+ignore = [
+    "BLE001",
+    "N999", # package has to be named `Requester`
+    "S102", # `exec` is how envs are evaluated
+    # fixing these means rewriting existing code, and in some cases (e.g. bare `except`) changing its behavior
+    "C408",
+    "E722",
+    "FLY002",
+    "FURB188",
+    "PERF102",
+    "PERF402",
+    "PLR1730",
+    "RUF059",
+    "S110",
+    "SIM102",
+    "SIM103",
+    "SIM201",
+    "TRY002",
+    "UP032",
+]
+
+[format]
+exclude = ["*.md"] # examples use Requester syntax, which isn't always valid Python

@@ -1,4 +1,5 @@
 import os
+from typing import cast
 
 import sublime
 
@@ -52,7 +53,7 @@ def get_transfer_indicator(filename, transferred, total, spaces=50):
 def prepend_scheme(url):
     """Prepend scheme to URL if necessary."""
     if isinstance(url, str) and len(url.split("://")) == 1:
-        scheme = sublime.load_settings("Requester.sublime-settings").get("scheme", "http")
+        scheme = cast("str", sublime.load_settings("Requester.sublime-settings").get("scheme", "http"))
         return scheme + "://" + url
     return url
 

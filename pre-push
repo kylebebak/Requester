@@ -4,4 +4,4 @@
 
 ruff check .
 ruff format --check .
-pyright
+ty check --exit-zero-on-warning commands core
