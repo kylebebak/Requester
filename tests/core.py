@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 from collections import OrderedDict, defaultdict
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 sublime = MagicMock()
 sys.modules["sublime"] = sublime
@@ -253,6 +253,124 @@ class TestCore(unittest.TestCase):
                 rh = json.loads(f.read() or "{}", object_pairs_hook=OrderedDict)
                 self.assertEqual(len(rh), 2)
                 self.assertEqual(list(reversed(requests[:2])), list(rh.keys()))
+
+
+class TestEnvNamespace(unittest.TestCase):
+    """Env code and request-time expressions must share one namespace."""
+
+    def setUp(self):
+        self.config = sublime.load_settings("")
+
+    def test_import_in_class_hook(self):
+        env = RequestCommand.get_env_dict_from_string(
+            "import json\n"
+            "\n"
+            "class TokenAuth:\n"
+            "    def __call__(self, r, stream, cert, timeout, verify, proxies):\n"
+            '        return json.loads(\'{"a": "a"}\')\n'
+        )
+        hook = env["TokenAuth"]()
+        self.assertEqual(hook(None, None, None, None, None, None), {"a": "a"})
+
+    def test_import_and_helper_used_by_hook(self):
+        env = RequestCommand.get_env_dict_from_string(
+            "import json\n"
+            "\n"
+            "def helper(value):\n"
+            "    return json.dumps(value)\n"
+            "\n"
+            "class Hook:\n"
+            "    def __call__(self, value):\n"
+            "        return helper(value)\n"
+        )
+        self.assertEqual(env["Hook"]()({"a": 1}), '{"a": 1}')
+
+    def test_builtins_available(self):
+        env = RequestCommand.get_env_dict_from_string("def length(value):\n    return len(value)\n")
+        self.assertEqual(env["length"]("abc"), 3)
+
+    def test_separate_envs_have_independent_namespaces(self):
+        env1 = RequestCommand.get_env_dict_from_string("value = 1\ndef read():\n    return value\n")
+        env2 = RequestCommand.get_env_dict_from_string(
+            "import math\nother = 2.9\ndef read():\n    return math.floor(other)\n"
+        )
+        self.assertEqual(env1["read"](), 1)
+        self.assertEqual(env2["read"](), 2)
+        self.assertNotIn("math", env1)
+        self.assertNotIn("other", env1)
+        self.assertNotIn("value", env2)
+
+    def test_env_file_and_block_merge_into_one_namespace(self):
+        with tempfile.TemporaryDirectory() as d:
+            env_file = os.path.join(d, "env.py")
+            with open(env_file, "w", encoding="utf-8") as f:
+                f.write("import json\nvalue = 'env_file'\n")
+            env_file = env_file.replace("\\", "/")  # avoid escape sequences in the env string
+            text = (
+                f'env_file = "{env_file}"\n'
+                "\n"
+                "###env\n"
+                "value = 'env_block'\n"
+                "def read():\n"
+                "    return json.dumps(value)\n"
+                "###env\n"
+            )
+
+            class EnvView(View):
+                def substr(self, region):
+                    return text
+
+                def size(self):
+                    return len(text)
+
+                def file_name(self):
+                    return os.path.join(d, "requests.py")
+
+            command = RequestCommand(env_string=text)
+            command.config = sublime.load_settings("")
+            command.view = EnvView()
+            env, _ = RequestCommandMixin.get_env(command)
+        self.assertEqual(env["value"], "env_block")
+        self.assertEqual(env["read"](), '"env_block"')
+
+    def test_request_time_names_are_visible_to_env_functions(self):
+        env = RequestCommand.get_env_dict_from_string("def read():\n    return (Response, first)\n")
+        response = object()
+        env["Response"] = response
+        env["first"] = response
+        self.assertEqual(env["read"](), (response, response))
+
+    def test_hook_sees_previous_response_and_named_response(self):
+        env = RequestCommand.get_env_dict_from_string(
+            "seen = None\n"
+            "\n"
+            "def previous():\n"
+            "    return Response, first\n"
+            "\n"
+            "class Capture:\n"
+            "    def __call__(self, r, **kwargs):\n"
+            "        global seen\n"
+            "        seen = (r, previous())\n"
+        )
+        created = []
+
+        def fake_get(*args, **kwargs):
+            res = object()
+            created.append(res)
+            hooks = kwargs.get("hooks")
+            if hooks:  # mimic requests.hooks.dispatch_hook
+                hooks["response"](res, stream=False, cert=None, timeout=15, verify=True, proxies=None)
+            return res
+
+        pool = ResponseThreadPool([], env, 1, None)
+        with patch.dict(responses.methods, {"GET": fake_get}):
+            first = pool.get_response("get('example.test/one', name='first')", 0)
+            second = pool.get_response("get('example.test/two', hooks={'response': Capture()})", 1)
+
+        self.assertEqual(first.err, "")
+        self.assertEqual(second.err, "")
+        self.assertEqual(len(created), 2)
+        self.assertEqual(env["seen"], (created[1], (created[0], created[0])))
 
 
 class TestHelpers(unittest.TestCase):
