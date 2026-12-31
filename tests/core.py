@@ -353,6 +353,27 @@ class TestResponses(unittest.TestCase):
         request = responses.prepend_library("get('a.b') ")
         self.assertEqual(request, "requests.get('a.b')")
 
+    def test_prepare_request_download_overwrite(self):
+        request = "get('example.test/file', filename='/tmp/file.html', overwrite=True)"
+        req = responses.prepare_request(request, {}, 0)
+        self.assertEqual(req.skwargs["filename"], "/tmp/file.html")
+        self.assertIs(req.skwargs["overwrite"], True)
+        self.assertNotIn("filename", req.kwargs)
+        self.assertNotIn("overwrite", req.kwargs)
+        # the original request text keeps the download args for response tabs and replay
+        self.assertIn("filename='/tmp/file.html'", req.request)
+        self.assertIn("overwrite=True", req.request)
+
+    def test_prepare_request_download_overwrite_false(self):
+        req = responses.prepare_request("get('example.test/file', filename='x', overwrite=False)", {}, 0)
+        self.assertIs(req.skwargs["overwrite"], False)
+        self.assertNotIn("overwrite", req.kwargs)
+
+    def test_prepare_request_overwrite_without_filename_is_consumed(self):
+        req = responses.prepare_request("get('example.test/file', overwrite=True)", {}, 0)
+        self.assertNotIn("overwrite", req.kwargs)
+        self.assertNotIn("overwrite", req.skwargs)
+
 
 if __name__ == "__main__":
     unittest.main()

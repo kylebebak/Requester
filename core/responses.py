@@ -105,7 +105,7 @@ class ResponseThreadPool:
         from ..commands.upload import Upload
 
         if "filename" in req.skwargs:
-            Download(req, req.skwargs["filename"])
+            Download(req, req.skwargs["filename"], req.skwargs.get("overwrite", False))
             return True
         if "streamed" in req.skwargs:
             Upload(req, req.skwargs["streamed"], "streamed")
@@ -231,8 +231,11 @@ def prepare_request(request, env, ordering, view=None):
 
     skwargs = {"fmt": fmt, "name": name, "tabname": tabname}
 
+    overwrite = kwargs.pop("overwrite", None)  # only used with `filename`, never sent to requests
     if "filename" in kwargs:
         skwargs["filename"] = str(kwargs.pop("filename"))
+        if overwrite is not None:
+            skwargs["overwrite"] = bool(overwrite)
     if "streamed" in kwargs:
         skwargs["streamed"] = str(kwargs.pop("streamed"))
     if "chunked" in kwargs:

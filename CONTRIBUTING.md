@@ -50,6 +50,8 @@ Many tests for Requester are asynchronous, because they depend on responses comi
 
 To run `core` tests, execute `cd .. && uv run python -m unittest Requester.tests.core -v && cd Requester` from the root of the repo. If you don't `cd` into the package's parent directory, you'll run into [this issue](https://stackoverflow.com/questions/30669474/beyond-top-level-package-error-in-relative-import).
 
+Download tests mock Sublime Text and run the same way: `cd .. && uv run python -m unittest Requester.tests.download -v && cd Requester`.
+
 To run the integration tests, install **UnitTesting** via Package Control. Read more about [UnitTesting](https://github.com/randy3k/UnitTesting-example). Also, make sure you've cloned the Requester repo into your **Packages** directory.
 
 Run integration tests before committing changes. Look for **UnitTesting** in the command palette, hit Enter, and type `Requester`. Or, if you've created a project for Requester, run **UnitTesting: Test Current Package**.
